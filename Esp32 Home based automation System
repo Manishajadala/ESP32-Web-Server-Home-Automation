@@ -1,1 +1,59 @@
-ESP32_Web_Server_Home_Automation.ino
+#include <WiFi.h>
+#include <WebServer.h>
+
+/* WiFi Access Point Credentials */
+const char* ssid = "ESP32_Hotspot";
+const char* password = "12345678";
+
+/* Static IP Address */
+IPAddress local_IP(192, 168, 4, 1);
+IPAddress gateway(192, 168, 4, 1);
+IPAddress subnet(255, 255, 255, 0);
+
+/* Relay Pins */
+int relayPins[] = {23, 19, 18, 5};
+
+/* Button Pins */
+int buttonPins[] = {13, 12, 14, 27};
+
+/* Relay States */
+bool relayState[] = {HIGH, HIGH, HIGH, HIGH};
+
+WebServer server(80);
+
+/* Toggle Relay */
+void toggleRelay(int relay) {
+  relayState[relay] = !relayState[relay];
+  digitalWrite(relayPins[relay], relayState[relay]);
+}
+
+/* HTML Page */
+String webPage() {
+  String page = "<html><head><meta name='viewport' content='width=device-width, initial-scale=1'>";
+  page += "<style>button{padding:15px;font-size:18px;margin:10px;}</style></head><body>";
+  page += "<h2>ESP32 Home Automation</h2>";
+
+  for (int i = 0; i < 4; i++) {
+    page += "<p>Relay " + String(i + 1) + "</p>";
+    page += "<a href='/relay" + String(i) + "'><button>TOGGLE</button></a>";
+  }
+
+  page += "</body></html>";
+  return page;
+}
+
+/* Web Routes */
+void setupServer() {
+  server.on("/", []() {
+    server.send(200, "text/html", webPage());
+  });
+
+  server.on("/relay0", []() {
+    toggleRelay(0);
+    server.send(200, "text/html", webPage());
+  });
+
+  server.on("/relay1", []() {
+    toggleRelay(1);
+    server.send(200, "text/html", webPage());
+
